@@ -103,7 +103,7 @@ export default function AnalysisDemo() {
           ))}
         </div>
         {tab === 'overview' ? (
-          <OverviewTab month={m} stats={inMonth} prevStats={prevStats} menus={DEMO_MENUS} oneOffTotal={64800} oneOffIncluded={false} />
+          <OverviewTab events={[]} month={m} stats={inMonth} prevStats={prevStats} menus={DEMO_MENUS} oneOffTotal={64800} oneOffIncluded={false} />
         ) : tab === 'pnl' ? (
           <PnlTab
             month={m}

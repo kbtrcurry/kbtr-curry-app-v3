@@ -201,7 +201,7 @@ export function LedgerView({ entries: monthEntries, onSaved }: { entries: Journa
                           {dup && <span className="text-amber-700 font-semibold">・{dup.level === 'same' ? '重複' : '重複かも'}</span>}
                           {card && (
                             <span className={card.settled ? 'text-green-700' : 'text-sky-700'}>
-                              ・{card.settled ? '引き落とし済み' : `${Number(card.due.slice(5, 7))}/${Number(card.due.slice(8))}に引き落とし`}
+                              ・{card.settled ? (card.assumed ? '引き落とし済み（予定日を過ぎた）' : '引き落とし済み') : `${Number(card.due.slice(5, 7))}/${Number(card.due.slice(8))}に引き落とし`}
                             </span>
                           )}
                         </p>

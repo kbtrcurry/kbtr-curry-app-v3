@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react'
 import { Card, DayBars } from '../../components/charts'
 import { WEEKDAY_LABELS, summarizeSessions, type SessionStat } from '../../lib/sessionStats'
 import type { ReceiptLineRow } from '../../lib/analytics'
+import type { EventSummary } from '../../lib/events'
 import { percent, signedYen, yen } from '../../lib/format'
 
 export type RunsTabProps = {
   /** 全期間の営業(イベントも含む) */
   stats: SessionStat[]
   lines: ReceiptLineRow[]
+  /** イベント(会計の記録から。後日入金で入れたものも含む) */
+  events: EventSummary[]
 }
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
@@ -16,7 +19,7 @@ const PAGE = 8
 
 // 営業ごと: 週1回の営業・月替わりのメニューでは、月ごとの比べ方があまり意味を持たないので、
 // 営業1回ごとに 売上・利益・何が出たか を新しい順に並べ、前回の営業と比べられるようにする。
-export default function RunsTab({ stats, lines }: RunsTabProps) {
+export default function RunsTab({ stats, lines, events }: RunsTabProps) {
   const [shown, setShown] = useState(PAGE)
   const sorted = useMemo(() => [...stats].sort((a, b) => b.date.localeCompare(a.date)), [stats])
 
@@ -68,6 +71,23 @@ export default function RunsTab({ stats, lines }: RunsTabProps) {
       <Card title="営業ごとの売上・経費・推定利益（古い順）">
         <DayBars data={chart.map((s) => ({ label: md(s.date), sales: s.sales, cost: s.cost, profit: s.profit }))} />
       </Card>
+
+      {events.length > 0 && (
+        <Card title="イベント（経費・ロイヤリティを引いた利益）">
+          <ul className="divide-y divide-stone-100">
+            {events.slice(0, 5).map((e) => (
+              <li key={e.key} className="py-2">
+                <p className="text-sm font-bold text-stone-800">
+                  {e.date.slice(0, 4)}/{md(e.date)} {e.name}
+                </p>
+                <p className="text-sm text-stone-600">
+                  売上 {yen(e.sales)} − 経費 {yen(e.expense)} ＝ 利益 <span className={`font-bold ${tone(e.profit)}`}>{yen(e.profit)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <ul className="space-y-2.5">
         {visible.map((s) => {

@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom'
 import { CalendarDays } from 'lucide-react'
 import { Card, DeltaBadge, HBarList, SalesBars } from '../../components/charts'
 import { delta, monthLabel } from '../../lib/analysis'
-import { WEEKDAY_LABELS, splitEvents, summarizeSessions, totalsOf, weekdayStats, type SessionStat } from '../../lib/sessionStats'
+import { splitEvents, summarizeSessions, weekdayStats, type SessionStat } from '../../lib/sessionStats'
 import type { MenuStat } from '../../lib/menuStats'
+import type { EventSummary } from '../../lib/events'
 import { percent, yen } from '../../lib/format'
 
 export type OverviewTabProps = {
@@ -14,6 +15,8 @@ export type OverviewTabProps = {
   menus: MenuStat[]
   oneOffTotal: number
   oneOffIncluded: boolean
+  /** この月のイベント(会計の記録から。後日入金で入れたものも含む) */
+  events: EventSummary[]
 }
 
 const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
@@ -31,8 +34,8 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub?: string
 
 // 概要: Airレジ・Square・スマレジの「売上サマリー」にならった一枚目。
 // 売上・客数・客単価・利益を最初に見せ、日別の推移 → 売れ筋 → 曜日 の順に並べる。普段の間借りだけで数え、イベントは別枠。
-export default function OverviewTab({ month, stats, prevStats, menus, oneOffTotal, oneOffIncluded }: OverviewTabProps) {
-  const { regular, events } = splitEvents(stats)
+export default function OverviewTab({ month, stats, prevStats, menus, oneOffTotal, oneOffIncluded, events }: OverviewTabProps) {
+  const { regular } = splitEvents(stats)
   const prevRegular = splitEvents(prevStats).regular
   const sum = summarizeSessions(regular)
   const prev = prevRegular.length > 0 ? summarizeSessions(prevRegular) : null
@@ -43,7 +46,7 @@ export default function OverviewTab({ month, stats, prevStats, menus, oneOffTota
   const top = ranked.slice(0, 5)
   const menuTotal = ranked.reduce((a, m) => a + m.sales, 0)
   const weekday = weekdayStats(regular)
-  const ev = totalsOf(events)
+  const ev = events.reduce((a, e) => ({ sales: a.sales + e.sales, profit: a.profit + e.profit }), { sales: 0, profit: 0 })
 
   if (regular.length === 0 && events.length === 0) {
     return (
@@ -134,12 +137,17 @@ export default function OverviewTab({ month, stats, prevStats, menus, oneOffTota
       {events.length > 0 && (
         <Card title="イベント出店（上の数字には入れていません）">
           <p className="text-sm text-stone-700">
-            {events.length}回・売上 {yen(ev.sales)}・利益 <span className={`font-bold ${tone(ev.profit)}`}>{yen(ev.profit)}</span>
+            {events.length}件・売上 {yen(ev.sales)}・利益 <span className={`font-bold ${tone(ev.profit)}`}>{yen(ev.profit)}</span>
           </p>
           <ul className="mt-1.5 text-xs text-stone-500 space-y-0.5">
             {events.map((e) => (
-              <li key={e.id}>
-                {md(e.date)}（{WEEKDAY_LABELS[e.weekday]}）{e.segmentName}
+              <li key={e.key} className="flex justify-between gap-2">
+                <span className="truncate">
+                  {md(e.date)} {e.name}
+                </span>
+                <span className="shrink-0">
+                  売上 {yen(e.sales)}・利益 {yen(e.profit)}
+                </span>
               </li>
             ))}
           </ul>

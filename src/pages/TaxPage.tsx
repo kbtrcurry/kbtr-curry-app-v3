@@ -22,11 +22,11 @@ import {
 type Tab = 'journal' | 'ledger' | 'cash' | 'summary' | 'monthly' | 'check'
 
 const TABS: { key: Tab; label: string }[] = [
+  { key: 'monthly', label: '月・年の収支' },
   { key: 'journal', label: '仕訳帳' },
   { key: 'ledger', label: '総勘定元帳' },
   { key: 'cash', label: '現金出納帳' },
   { key: 'summary', label: '科目別集計' },
-  { key: 'monthly', label: '月別の表（CSV）' },
   { key: 'check', label: '年次チェック' },
 ]
 
@@ -65,7 +65,7 @@ function DownloadButton({ onClick, label = 'CSVダウンロード' }: { onClick:
 
 export default function TaxPage() {
   const { session: authSession, loading: authLoading, loginWithGoogle } = useAuth()
-  const [tab, setTab] = useState<Tab>('journal')
+  const [tab, setTab] = useState<Tab>('monthly')
   const [year, setYear] = useState(new Date().getFullYear())
   const range = useMemo(() => yearRange(year), [year])
 

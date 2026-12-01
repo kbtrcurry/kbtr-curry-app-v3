@@ -22,7 +22,8 @@ import { menuStats, adDaily, adEffect } from '../lib/menuStats'
 import { adLift, foodGapSeries } from '../lib/planning'
 import { expenseTotal, suggestOneOff, useOneOff } from '../lib/journalTags'
 import { useMetaAds } from '../lib/ads'
-import { OTHER_BUSINESS_CODES } from '../lib/events'
+import { OTHER_BUSINESS_CODES, eventSummaries } from '../lib/events'
+import { useJournalEntries } from '../lib/accounting'
 import PnlTab from './analysis/PnlTab'
 import OverviewTab from './analysis/OverviewTab'
 import RunsTab from './analysis/RunsTab'
@@ -48,6 +49,9 @@ export default function AnalysisPage() {
   const [choice, setChoice] = useStoredState<FoodChoice>('kbtr_v3_food_basis', 'auto')
   const [tab, setTab] = usePersistedState<AnalysisTab>('kbtr_v3_analysis_tab3', 'runs')
   const data = useAnalysisData(month)
+  // イベントは、後日入金(入金予定)で記帳するとレジの営業にならないので、会計の記録から出す
+  const allJournal = useJournalEntries({ from: '2000-01-01', to: '2999-12-31' })
+  const events = useMemo(() => eventSummaries(allJournal.data ?? []).filter((e) => e.sales > 0), [allJournal.data])
   const activeTab: AnalysisTab = TABS.some((t) => t.key === tab) ? tab : 'runs'
   const metaAds = useMetaAds()
   const oneOff = useOneOff()
@@ -177,9 +181,9 @@ export default function AnalysisPage() {
         ))}
       </div>
 
-      {!data.loading && activeTab === 'runs' && <RunsTab stats={view.runs.stats} lines={view.runs.lines} />}
+      {!data.loading && activeTab === 'runs' && <RunsTab stats={view.runs.stats} lines={view.runs.lines} events={events} />}
       {!data.loading && activeTab === 'overview' && (
-        <OverviewTab month={month} stats={view.overview.stats} prevStats={view.overview.prevStats} menus={view.overviewMenus} oneOffTotal={view.oneOff.total} oneOffIncluded={includeOneOff} />
+        <OverviewTab month={month} events={events.filter((e) => e.date.startsWith(month))} stats={view.overview.stats} prevStats={view.overview.prevStats} menus={view.overviewMenus} oneOffTotal={view.oneOff.total} oneOffIncluded={includeOneOff} />
       )}
       {!data.loading && activeTab === 'pnl' && (
         <PnlTab month={month} choice={choice} onChoice={setChoice} pnl={view.pnl} prevPnl={view.prevPnl} food={view.food} prevFood={view.prevFood} series={view.series} gap={view.gap} oneOff={view.oneOff} includeOneOff={includeOneOff} onIncludeOneOff={setIncludeOneOff} onMarkOneOff={(id, on) => void oneOff.set(id, on)} />
@@ -193,6 +197,10 @@ export default function AnalysisPage() {
         className="flex items-center justify-center gap-1.5 py-3 rounded-xl border border-stone-300 text-sm text-stone-600 font-semibold bg-white"
       >
         <CalendarDays className="w-4 h-4" /> イベントの収支を見る
+      </Link>
+
+      <Link to="/tax" className="flex items-center justify-center gap-1.5 py-3 rounded-xl border border-stone-300 text-sm text-stone-600 font-semibold bg-white">
+        月・年の売上と利益（確定申告用）
       </Link>
 
       {activeTab === 'pnl' && (

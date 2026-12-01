@@ -1,7 +1,7 @@
 // 取り込みで仕訳を登録したあとの共通処理: 手入力の重複を消す、カードの締め日・引き落とし日の設定。
 import { useMemo } from 'react'
 import { deleteJournalEntry, fetchJournalEntries, useJournalEntries, todayStr } from './accounting'
-import { cardPayables, entryAmount, manualDuplicates, type CardCycle } from './cardPayable'
+import { assumePastDue, cardPayables, entryAmount, manualDuplicates, type CardCycle } from './cardPayable'
 import { useStoredState } from './persistState'
 
 export type RemovedDuplicate = { date: string; amount: number; description: string }
@@ -44,8 +44,11 @@ export function useCardPayables() {
   const [cycle] = useCardCycle()
   const journal = useJournalEntries({ from: '2000-01-01', to: '2999-12-31' })
   const result = useMemo(() => cardPayables(journal.data ?? [], cycle), [journal.data, cycle])
-  const byEntry = useMemo(() => new Map(result.items.map((i) => [i.entryId, i])), [result.items])
-  return { ...result, byEntry, cycle, today: todayStr(), loading: journal.isLoading, allEntries: journal.data ?? [] }
+  const today = todayStr()
+  const items = useMemo(() => assumePastDue(result.items, today), [result.items, today])
+  const byEntry = useMemo(() => new Map(items.map((i) => [i.entryId, i])), [items])
+  const unpaid = items.filter((i) => !i.settled).reduce((a, i) => a + i.amount, 0)
+  return { ...result, items, unpaid, byEntry, cycle, today, loading: journal.isLoading, allEntries: journal.data ?? [] }
 }
 
 /** 「重複ではない」と確認した手入力の仕訳ID（端末に保存） */

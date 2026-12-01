@@ -12,6 +12,9 @@ export function CardPayableSummary() {
   if (loading) return null
   const groups = unpaidByDue(items)
   if (items.length === 0) return null
+  // 銀行の記録がまだなく、予定日を過ぎたので引き落とし済みにしているもの(直近2か月ぶんを知らせる)
+  const since = new Date(Date.parse(today) - 62 * 86400000).toISOString().slice(0, 10)
+  const assumed = items.filter((i) => i.assumed && i.due >= since)
   return (
     <section className="bg-white border border-stone-200 rounded-xl p-3 space-y-2">
       <p className="text-sm font-bold text-stone-700 flex items-center gap-1.5">
@@ -23,16 +26,21 @@ export function CardPayableSummary() {
         <ul className="space-y-1">
           {groups.map((g) => (
             <li key={g.due} className="flex items-center justify-between text-sm">
-              <span className={g.due < today ? 'text-red-600' : 'text-stone-700'}>
-                {md(g.due)} 引き落とし予定（{g.count}件）{g.due < today && ' ・ 銀行CSVが未取り込み？'}
+              <span className="text-stone-700">
+                {md(g.due)} 引き落とし予定（{g.count}件）
               </span>
               <span className="font-bold text-stone-900">{yen(g.amount)}</span>
             </li>
           ))}
         </ul>
       )}
+      {assumed.length > 0 && (
+        <p className="text-xs text-green-700">
+          予定日を過ぎた {assumed.length}件 {yen(assumed.reduce((a, i) => a + i.amount, 0))} は、引き落とし済みにしています（銀行の記録は未確認）。
+        </p>
+      )}
       <p className="text-xs text-stone-400">
-        カード払いは利用日に経費になり、お金が出るのは引き落とし日です。銀行CSVで引き落としを取り込むと「引き落とし済み」になります。
+        カード払いは利用日に経費になり、お金が出るのは引き落とし日です。予定日を過ぎると「引き落とし済み」になります。口座の残高に反映するには、銀行CSVで引き落としを取り込んでください。
       </p>
       <div className="flex items-center gap-2 text-xs text-stone-500 flex-wrap">
         <label className="flex items-center gap-1">

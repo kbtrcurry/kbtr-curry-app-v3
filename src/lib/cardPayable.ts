@@ -22,7 +22,7 @@ export function withdrawalDate(useDate: string, c: CardCycle): string {
   return `${y}-${pad(m)}-${pad(Math.min(c.payDay, last))}`
 }
 
-export type CardItem = { entryId: string; date: string; amount: number; description: string; due: string; settled: boolean }
+export type CardItem = { entryId: string; date: string; amount: number; description: string; due: string; settled: boolean; /** 銀行の記録はないが、引き落とし予定日を過ぎたので引き落とし済みとして扱う */ assumed?: boolean }
 
 /** 未払金(292)の貸方 = カード払い。借方 = 引き落とし。古い利用から順に引き落とし額を割り当てる */
 export function cardPayables(entries: JournalEntry[], c: CardCycle): { items: CardItem[]; paid: number; unpaid: number } {
@@ -43,6 +43,11 @@ export function cardPayables(entries: JournalEntry[], c: CardCycle): { items: Ca
     return { ...x, settled }
   })
   return { items, paid, unpaid: items.filter((i) => !i.settled).reduce((a, i) => a + i.amount, 0) }
+}
+
+/** 引き落とし予定日を過ぎたものは、引き落とし済みとして扱う(銀行CSVを取り込めば、実際の記録に置き換わる) */
+export function assumePastDue(items: CardItem[], today: string): CardItem[] {
+  return items.map((i) => (!i.settled && i.due < today ? { ...i, settled: true, assumed: true } : i))
 }
 
 /** 引き落とし待ちを予定日ごとにまとめる */

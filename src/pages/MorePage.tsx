@@ -50,7 +50,7 @@ const HUB_GROUPS: { title: string; links: HubLink[] }[] = [
     links: [
       { to: '/accounting', label: '会計', icon: Wallet, note: '経費入力・入金予定・仕訳' },
       { to: '/import', label: '取り込み', icon: FileUp, note: 'カード・Amazon・銀行CSV' },
-      { to: '/tax', label: '申告', icon: Receipt, note: '仕訳帳・元帳・月別の表' },
+      { to: '/tax', label: '申告', icon: Receipt, note: '月・年の売上と利益、仕訳帳・元帳' },
     ],
   },
   {

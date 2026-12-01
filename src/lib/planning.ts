@@ -202,6 +202,36 @@ export function yearTable(entries: JournalEntry[], year: string): { revenue: Yea
   return { revenue: pick('revenue'), expense: pick('expense') }
 }
 
+export type PeriodTotal = { key: string; revenue: number; expense: number; profit: number }
+
+const addTo = (m: Map<string, PeriodTotal>, key: string, e: JournalEntry) => {
+  const t = m.get(key) ?? { key, revenue: 0, expense: 0, profit: 0 }
+  for (const l of e.journal_lines) {
+    if (l.accounts.type === 'revenue') t.revenue += l.side === 'credit' ? l.amount : -l.amount
+    else if (l.accounts.type === 'expense') t.expense += l.side === 'debit' ? l.amount : -l.amount
+  }
+  t.profit = t.revenue - t.expense
+  m.set(key, t)
+}
+
+/** 年の中の月ごと(1月〜12月。記録のない月は0) */
+export function monthlyTotals(entries: JournalEntry[], year: string): PeriodTotal[] {
+  const m = new Map<string, PeriodTotal>()
+  for (let i = 1; i <= 12; i++) {
+    const key = `${year}-${String(i).padStart(2, '0')}`
+    m.set(key, { key, revenue: 0, expense: 0, profit: 0 })
+  }
+  for (const e of entries) if (e.entry_date.slice(0, 4) === year) addTo(m, e.entry_date.slice(0, 7), e)
+  return [...m.values()]
+}
+
+/** 年ごと(記録のある年。新しい順) */
+export function yearlyTotals(entries: JournalEntry[]): PeriodTotal[] {
+  const m = new Map<string, PeriodTotal>()
+  for (const e of entries) addTo(m, e.entry_date.slice(0, 4), e)
+  return [...m.values()].filter((t) => t.revenue !== 0 || t.expense !== 0).sort((a, b) => b.key.localeCompare(a.key))
+}
+
 /** Excel で開ける UTF-8(BOM付き) の CSV 文字列 */
 export function yearCsv(t: { revenue: YearRow[]; expense: YearRow[] }): string {
   const head = ['区分', '科目コード', '科目', ...Array.from({ length: 12 }, (_, i) => `${i + 1}月`), '合計']

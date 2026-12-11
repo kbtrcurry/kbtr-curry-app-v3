@@ -5,7 +5,7 @@ import { Spinner } from '../components/Spinner'
 import { todayStr } from '../lib/accounting'
 import { hasNoBonus, useGuests } from '../lib/guests'
 import { PENDING_TONE } from '../lib/ticketTone'
-import { GuestChip, NoBonusChip } from '../components/GuestChip'
+import { GuestChip, NoBonusBanner } from '../components/GuestChip'
 import { NoteBanner } from '../components/NoteBanner'
 import { ExtraChip, groupNames } from '../components/DishList'
 import { extraNames } from '../lib/dishOrder'
@@ -275,6 +275,7 @@ export default function KitchenPage() {
           const pend = pendingItems(t.items)
           return (
             <div key={t.id} className={`rounded-2xl border-2 p-3 ${PENDING_TONE}`}>
+              {hasNoBonus(t, guestOf(t)) && <NoBonusBanner />}
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span className="text-sm text-amber-950">テーブル</span>
                 <span className="text-4xl font-bold text-amber-950 leading-none">{t.card_no}</span>
@@ -282,7 +283,6 @@ export default function KitchenPage() {
                 {isFollowUp(t) && <span className="text-xs font-bold text-sky-950 bg-sky-200 border border-sky-500 rounded px-1.5 py-0.5">追加</span>}
                 {t.label && <span className="text-base font-bold text-amber-950">{t.label}</span>}
                 <GuestChip g={guestOf(t)} big />
-                {hasNoBonus(t, guestOf(t)) && <NoBonusChip big />}
                 <span className={`ml-auto text-lg font-bold rounded px-1.5 ${min >= 15 ? 'bg-red-200 border border-red-500 text-red-900' : min >= 10 ? 'bg-amber-200 border border-amber-500 text-amber-950' : 'text-amber-950'}`}>{min}分</span>
               </div>
               <p className="text-xs text-amber-950 mt-0.5">
@@ -347,9 +347,9 @@ export default function KitchenPage() {
                     <span className="text-2xl font-bold text-white leading-none">{t.card_no}</span>
                     {t.label && <span className="text-sm text-stone-100">{t.label}</span>}
                     <GuestChip g={guestOf(t)} />
-                    {hasNoBonus(t, guestOf(t)) && <NoBonusChip />}
                     <span className="ml-auto text-xs text-stone-300">{t.served_at ? `${elapsedMinutes(t.served_at, now)}分前に提供` : ''}</span>
                   </div>
+                  {hasNoBonus(t, guestOf(t)) && <NoBonusBanner small />}
                   <div className="mt-1"><NoteBanner note={t.note} memo={guestOf(t)?.memo} size="base" /></div>
                   <p className="text-sm text-stone-200 mt-1">{mergeItems(t.items).map((it) => `${it.name}×${it.qty}`).join('　')}</p>
                   <button onClick={() => { quietUntil.current = Date.now() + 5000; void actions.unserve(t.id) }} className="w-full mt-2 h-11 rounded-lg border-2 border-amber-400 text-amber-300 font-bold active:scale-95 transition">

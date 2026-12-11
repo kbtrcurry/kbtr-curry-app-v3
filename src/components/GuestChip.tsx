@@ -1,14 +1,14 @@
 import type { GuestBadge } from '../lib/guests'
 
-/** 特典なしの青いラベル(フリーのお客さん・早期取り置き特典が付いていない取り置き)。調理場のカードに出す */
-export function NoBonusChip({ big }: { big?: boolean }) {
+/** 特典なしの帯(フリーのお客さん・早期取り置き特典が付いていない取り置き)。調理場のカードの上に、横いっぱいに大きく出す */
+export function NoBonusBanner({ small }: { small?: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center rounded font-extrabold whitespace-nowrap ${big ? 'text-sm px-2 py-0.5' : 'text-[11px] px-1.5 py-[1px]'}`}
-      style={{ background: '#1d4ed8', color: '#ffffff', boxShadow: 'inset 0 0 0 1px #ffffff' }}
+    <p
+      className={`rounded-lg text-center font-extrabold tracking-wide ${small ? 'text-lg py-1 mt-1' : 'text-3xl py-2 mb-2'}`}
+      style={{ background: '#1d4ed8', color: '#ffffff', boxShadow: 'inset 0 0 0 2px #ffffff' }}
     >
       特典なし
-    </span>
+    </p>
   )
 }
 

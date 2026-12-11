@@ -2,6 +2,7 @@
 import { learnedItems, learnedName, type DmLearned } from './dmLearning'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { fetchAllPages } from './supabasePaging'
 
 export type Platform = 'x' | 'instagram' | 'other'
 export type ResStatus = 'reserved' | 'picked_up' | 'no_show' | 'cancelled'
@@ -508,11 +509,12 @@ export function useReservations(date: string | null) {
   return useQuery({
     queryKey: ['reservations', date ?? 'all'],
     queryFn: cached(`kbtr_v3_res_${date ?? 'all'}`, async () => {
-      let q = supabase.from('reservations').select('*').order('created_at', { ascending: true })
-      if (date) q = q.eq('service_date', date)
-      const { data, error } = await q
-      if (error) throw error
-      return (data ?? []) as Reservation[]
+      // 台帳の取り込みで1000件を超えると、新しい取り置きが切り捨てられるので、全部取り切る
+      return fetchAllPages<Reservation>((from, to) => {
+        let q = supabase.from('reservations').select('*').order('created_at', { ascending: true }).order('id', { ascending: true })
+        if (date) q = q.eq('service_date', date)
+        return q.range(from, to)
+      })
     }),
     staleTime: 15_000,
   })

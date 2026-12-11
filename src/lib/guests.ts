@@ -1,5 +1,5 @@
 // 席の伝票に、取り置きのお客さん(名前・新規かどうか・何回目か)を結びつける。調理場・レジの表示用。
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { customerKey, customerStats, identityOf, useCustomerNotes, useReservations, visitCount, type CustomerStat, type Reservation } from './reservations'
 
 export type GuestBadge = { name: string; /** 早期取り置き特典が付いているか */ uzura: boolean; /** 取り置きのときに入れたメモ(特記事項) */ memo: string; isNew: boolean; /** 何回目の取り置きか(新規は1) */ nth: number }
@@ -19,6 +19,12 @@ export const hasNoBonus = (t: { reservation_id?: string | null }, g: GuestBadge 
 /** 伝票(reservation_id 付き)から、お客さんの情報を引く。フリーの伝票・取り置きが見つからない伝票は null */
 export function useGuests(): (t: { reservation_id?: string | null }) => GuestBadge | null {
   const all = useReservations(null)
+  // 調理場の画面は開きっぱなしなので、あとから入った取り置き・直した取り置きも、定期的に読み直す
+  const { refetch } = all
+  useEffect(() => {
+    const id = setInterval(() => void refetch(), 30000)
+    return () => clearInterval(id)
+  }, [refetch])
   const notes = useCustomerNotes()
   return useMemo(() => {
     const list = all.data ?? []
